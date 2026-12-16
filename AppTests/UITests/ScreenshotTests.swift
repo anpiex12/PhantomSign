@@ -164,7 +164,16 @@ final class ScreenshotTests: XCTestCase {
 
     private func tap(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(identifier, in: app)
+        // Lists create rows lazily: rows below the visible area only exist after scrolling.
+        var swipes = 0
+        while !target.waitForExistence(timeout: swipes == 0 ? 5 : 2) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(target.waitForExistence(timeout: timeout), "\(identifier) not found", file: file, line: line)
+        if !target.isHittable {
+            app.swipeUp()
+        }
         target.tap()
     }
 
