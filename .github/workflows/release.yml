@@ -24,7 +24,7 @@ concurrency:
 jobs:
   release:
     name: Build and publish release
-    runs-on: macos-latest
+    runs-on: ${{ vars.PS_MACOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     env:
       VERSION: ${{ inputs.version }}

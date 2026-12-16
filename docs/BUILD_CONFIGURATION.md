@@ -25,9 +25,11 @@ The Xcode project is **not** stored in the repository. `xcodegen generate` creat
 | Job | Runner | What it does |
 |---|---|---|
 | `safety` | ubuntu-latest | `python3 Tools/check_repo_safety.py`: no certificates, keys, tokens or personal e-mail addresses |
-| `unit-tests` | macos-latest | `swift test --package-path Packages/PhantomSignKit` (all engine modules, with the sample APKs in `Tests/PSFixtures/Files`) |
-| `build-ipa` | macos-latest | XcodeGen → `xcodebuild build` (Release, `generic/platform=iOS`, signing off) → `Tools/package_ipa.sh` → artifact **PhantomSign-unsigned-ipa** |
-| `screenshots` | macos-latest | XcodeGen → `Tools/run_screenshots.sh`: UI tests in the newest iPhone simulator → artifact **PhantomSign-screenshots** (and the `.xcresult` if tests fail) |
+| `unit-tests` | macos-15 ¹ | `swift test --package-path Packages/PhantomSignKit` (all engine modules, with the sample APKs in `Tests/PSFixtures/Files`) |
+| `build-ipa` | macos-15 ¹ | XcodeGen → `xcodebuild build` (Release, `generic/platform=iOS`, signing off) → `Tools/package_ipa.sh` → artifact **PhantomSign-unsigned-ipa** |
+| `screenshots` | macos-15 ¹ | XcodeGen → `Tools/run_screenshots.sh`: UI tests in the newest iPhone simulator → artifact **PhantomSign-screenshots** (and the `.xcresult` if tests fail) |
+
+¹ or the image named in the repository variable `PS_MACOS_RUNNER`.
 
 `build-ipa` and `screenshots` only start when `safety` and `unit-tests` succeeded.
 
@@ -47,8 +49,9 @@ No certificate, `.p12`, `.mobileprovision`, password or Apple ID is ever stored 
 
 ## 4. Reproducibility
 
-- `macos-latest` moves to newer macOS/Xcode versions over time. The macOS jobs print the Xcode version (and `build-ipa`/`screenshots` also `sw_vers` and the XcodeGen version), so every log shows which toolchain built the IPA.
-- The code uses only public APIs available in iOS 17 and builds in Swift 5 mode, so newer Xcode versions should keep working. If a future Xcode breaks the build, pin the runner (e.g. `runs-on: macos-15`) in both workflows.
+- The macOS jobs run on `macos-15` (free GitHub-hosted image). To use another free image without changing code, set the repository variable `PS_MACOS_RUNNER` (Settings › Secrets and variables › Actions › Variables), for example to `macos-15-intel` or `macos-26`. This helps when GitHub reports "not acquired by Runner … capacity constraints" for one image.
+- Runner images get newer Xcode versions over time. The macOS jobs print the Xcode version (and `build-ipa`/`screenshots` also `sw_vers` and the XcodeGen version), so every log shows which toolchain built the IPA.
+- The code uses only public APIs available in iOS 17 and builds in Swift 5 mode, so newer Xcode versions should keep working. If a future Xcode breaks the build, set `PS_MACOS_RUNNER` to an older image.
 - `.gitattributes` keeps scripts at LF line endings and marks the sample APKs as binary, so a checkout on Windows cannot change them.
 - Sample APKs are generated deterministically by `python3 Tools/make_fixtures.py` (standard library only).
 
