@@ -41,8 +41,15 @@ final class APKManagerTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: layout.staging.path), [])
 
         // A fresh library instance reads the saved index.
+        // The index stores dates as ISO 8601 (whole seconds), so compare dates with a tolerance.
         let reloaded = await APKLibrary(layout: layout).all()
-        XCTAssertEqual(reloaded, [record])
+        XCTAssertEqual(reloaded.count, 1)
+        let first = try XCTUnwrap(reloaded.first)
+        XCTAssertEqual(first.id, record.id)
+        XCTAssertEqual(first.sha256, record.sha256)
+        XCTAssertEqual(first.inspection, record.inspection)
+        XCTAssertEqual(first.report?.findings, record.report?.findings)
+        XCTAssertEqual(first.importedAt.timeIntervalSince1970, record.importedAt.timeIntervalSince1970, accuracy: 1)
     }
 
     func testDuplicateIsDetected() async throws {

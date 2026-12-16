@@ -181,6 +181,12 @@ final class DownloadEngineTests: XCTestCase {
         XCTAssertTrue(DownloadError.httpStatus(404).message.contains("404"))
         XCTAssertTrue(DownloadError.tooLarge(limit: 5 * 1_048_576).message.contains("5 MB"))
         XCTAssertEqual(DownloadEngine.suggestedName(response: nil, url: URL(string: "https://e.org/x/../a")), "a.apk")
+        let url = URL(string: "https://e.org/files/app.apk")!
+        let plain = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "text/plain"])
+        XCTAssertEqual(DownloadEngine.suggestedName(response: plain, url: url), "app.apk")
+        let named = HTTPURLResponse(url: URL(string: "https://e.org/get?id=1")!, statusCode: 200, httpVersion: nil,
+                                    headerFields: ["Content-Disposition": "attachment; filename=\"Real App.apk\""])
+        XCTAssertEqual(DownloadEngine.suggestedName(response: named, url: URL(string: "https://e.org/get?id=1")), "Real App.apk")
     }
 }
 

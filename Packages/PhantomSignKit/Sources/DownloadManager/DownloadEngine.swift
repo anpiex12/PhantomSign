@@ -159,11 +159,29 @@ public final class DownloadEngine: NSObject, @unchecked Sendable {
         return .network(urlError.localizedDescription)
     }
 
+    static let packageExtensions: Set<String> = ["apk", "xapk", "apks", "apkm"]
+
     static func suggestedName(response: URLResponse?, url: URL?) -> String {
-        let raw = response?.suggestedFilename ?? url?.lastPathComponent ?? "download.apk"
+        // Prefer the server's name (Content-Disposition). But iOS appends ".txt" or similar
+        // when the server sends no or a generic MIME type, so a package name from the
+        // URL wins over a guessed one.
+        let fromURL = url.map { SafeFileName.sanitize($0.lastPathComponent, fallback: "") } ?? ""
+        let fromServer = response?.suggestedFilename.map { SafeFileName.sanitize($0, fallback: "") } ?? ""
+        let raw: String
+        if hasPackageExtension(fromServer) {
+            raw = fromServer
+        } else if hasPackageExtension(fromURL) {
+            raw = fromURL
+        } else {
+            raw = fromServer.isEmpty ? fromURL : fromServer
+        }
         var name = SafeFileName.sanitize(raw, fallback: "download.apk")
         if name == "unknown" || !name.contains(".") { name += ".apk" }
         return name
+    }
+
+    private static func hasPackageExtension(_ name: String) -> Bool {
+        packageExtensions.contains((name as NSString).pathExtension.lowercased())
     }
 }
 
