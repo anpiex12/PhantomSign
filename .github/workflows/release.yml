@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Started by hand (Actions tab → Release → Run workflow).
+# Builds the unsigned IPA and publishes it as a GitHub Release with a direct
+# download link that works in Safari on iPhone.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, for example 0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate version number
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.3 (got '$VERSION')"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists. Choose a higher version."
+            exit 1
+          fi
+
+      - name: Safety check
+        run: python3 Tools/check_repo_safety.py
+
+      - name: Run engine unit tests
+        run: swift test --package-path Packages/PhantomSignKit
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iPhone (Release, without signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PhantomSign.xcodeproj \
+            -scheme PhantomSign \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: bash Tools/package_ipa.sh build/device/Build/Products/Release-iphoneos/PhantomSign.app dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA256="$(cut -d ' ' -f1 dist/PhantomSign-unsigned.ipa.sha256)"
+          PRERELEASE=""
+          if [[ "$VERSION" == 0.* ]]; then PRERELEASE="--prerelease"; fi
+          cat > notes.md <<EOF
+          **PhantomSign $VERSION** (unsigned IPA)
+
+          This IPA is **not signed**. Sign and install it with ESign using your own certificate.
+          Step-by-step guide: [BUILD_AND_INSTALL_GUIDE.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/BUILD_AND_INSTALL_GUIDE.md)
+
+          SHA-256 of \`PhantomSign-unsigned.ipa\`:
+          \`\`\`
+          $SHA256
+          \`\`\`
+
+          Built from commit ${GITHUB_SHA} by GitHub Actions.
+          EOF
+          gh release create "v$VERSION" \
+            dist/PhantomSign-unsigned.ipa \
+            dist/PhantomSign-unsigned.ipa.sha256 \
+            --title "PhantomSign $VERSION" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            $PRERELEASE

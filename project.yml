@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# XcodeGen project description. GitHub Actions turns this file into
+# PhantomSign.xcodeproj with `xcodegen generate` (no Mac needed locally).
+# Docs: https://github.com/yonaskolb/XcodeGen/blob/master/Docs/ProjectSpec.md
+
+name: PhantomSign
+
+options:
+  bundleIdPrefix: app.phantomsign
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    MARKETING_VERSION: "0.5.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Public source code location shown in the app (GPL requirement).
+    PS_SOURCE_CODE_URL: "https://github.com/anpiex12/PhantomSign"
+
+packages:
+  PhantomSignKit:
+    path: Packages/PhantomSignKit
+
+targets:
+  PhantomSign:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - "Resources/Info.plist"
+          - "Resources/PrivacyInfo.xcprivacy"
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+    dependencies:
+      - package: PhantomSignKit
+        product: PhantomSignKit
+    settings:
+      base:
+        PRODUCT_NAME: PhantomSign
+        PRODUCT_BUNDLE_IDENTIFIER: app.phantomsign.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: App/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PhantomSign
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+
+  PhantomSignUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: AppTests/UITests
+    dependencies:
+      - target: PhantomSign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.phantomsign.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PhantomSign
+
+schemes:
+  PhantomSign:
+    build:
+      targets:
+        PhantomSign: all
+        PhantomSignUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - PhantomSignUITests
+    archive:
+      config: Release

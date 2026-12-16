@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Keeps files byte-identical between Windows and the macOS/Linux build runners.
+
+# Default: text with LF line endings in the repository.
+* text=auto eol=lf
+
+# Shell and Python scripts must keep LF, or bash/python on the runner fail.
+*.sh text eol=lf
+*.py text eol=lf
+
+# Generated test APKs and other binaries must never be converted.
+*.apk binary
+*.xapk binary
+*.zip binary
+*.png binary
+*.ipa binary
