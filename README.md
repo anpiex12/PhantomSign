@@ -53,6 +53,7 @@ Releases are created with the **Release** workflow (Actions tab → Release → 
 App/                     iOS app (SwiftUI screens, design system, resources)
 AppTests/UITests/        screenshot UI tests
 Packages/PhantomSignKit/ engine modules + unit tests
+Design/                  brand artwork reference (icon, loading screen)
 Tools/                   build, packaging and safety scripts
 docs/                    architecture, dependencies, install guide, iOS limits
 project.yml              XcodeGen project description

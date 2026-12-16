@@ -6,6 +6,10 @@ Device: ____________  iOS: ________  PhantomSign build: ________
 
 ## Installation
 - [ ] The unsigned IPA from the GitHub artifact/release imports into ESign and signs without errors.
+- [ ] The Home Screen icon shows the purple phantom with the APK file, with rounded corners and no visible frame edge.
+- [ ] On launch, the loading screen (logo, "PhantomSign", "v0.5.0", violet ring, "Starting…") appears for about 1.5 s and then fades into the Home screen by itself.
+- [ ] With Settings › Accessibility › Motion › Reduce Motion on, the loading screen appears without moving waves or a rotating ring.
+- [ ] Settings › Diagnostics log contains "Loading screen shown for … ms".
 - [ ] PhantomSign launches; the Home screen appears.
 - [ ] Settings › About shows the expected version and build number.
 

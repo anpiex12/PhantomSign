@@ -32,6 +32,13 @@ enum PSGradient {
         endPoint: .bottomTrailing
     )
 
+    /// "Sign" in the loading-screen wordmark.
+    static let splashWordmark = LinearGradient(
+        colors: [Color(hex: 0xC58BFF), Color(hex: 0x8A3DFF)],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
     static let cardSheen = LinearGradient(
         colors: [Color.white.opacity(0.06), Color.white.opacity(0.0)],
         startPoint: .top,

@@ -14,6 +14,7 @@ struct LicensesView: View {
         Component(name: "Apple SDK frameworks", purpose: "SwiftUI, UIKit, Foundation, CryptoKit, UniformTypeIdentifiers", license: "Apple SDK license (part of iOS)"),
         Component(name: "Swift standard library", purpose: "Language runtime", license: "Apache-2.0 with Runtime Library Exception"),
         Component(name: "SF Symbols", purpose: "Icons", license: "Apple SF Symbols license"),
+        Component(name: "Android robot", purpose: "Shown on the APK file in the PhantomSign logo. Reproduced or modified from work created and shared by Google.", license: "CC BY 3.0"),
     ]
 
     private let buildTools: [Component] = [

@@ -40,7 +40,7 @@ Status: current for v0.5. This file is updated whenever a dependency is added or
 | Homebrew (pre-installed on runners) | Installs XcodeGen | BSD-2-Clause | Free |
 | GitHub Actions: `actions/checkout`, `actions/upload-artifact` | Standard workflow steps | MIT | Free |
 | Python 3 (`Tools/*.py`) | Safety check, simulator selection, screenshot export, test fixtures (`make_fixtures.py`, standard library only; the generated sample APKs are committed) | PSF License | Free |
-| NumPy + Pillow (only for `Tools/make_app_icon.py`) | Regenerates the app icon. The PNGs are committed, so CI does not need them. | BSD-3-Clause / MIT-CMU (HPND) | Free |
+| NumPy + Pillow (only for `Tools/make_brand_assets.py`) | Regenerates the app icon and logo from `Design/brand-reference.png`. The PNGs are committed, so CI does not need them. | BSD-3-Clause / MIT-CMU (HPND) | Free |
 
 ---
 

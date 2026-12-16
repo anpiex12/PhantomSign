@@ -10,6 +10,32 @@ import XCTest
 final class ScreenshotTests: XCTestCase {
     private let timeout: TimeInterval = 20
 
+    // MARK: - Loading screen
+
+    func test00aLoadingScreen() {
+        // Lengthened loading screen (test-only launch argument) so it can be photographed.
+        let app = launch(tab: "home", extraArguments: ["-PSSplashSeconds", "6"])
+        waitForScreen("screen.splash", in: app)
+        snapshot("00-LoadingScreen", app)
+        // It must hand over to the main screen on its own.
+        waitForScreen("screen.home", in: app)
+        XCTAssertFalse(element("screen.splash", in: app).exists, "Loading screen still visible")
+    }
+
+    func test00bLoadingScreenStandardTiming() {
+        let started = Date()
+        let app = launch(tab: "home")
+        let splash = element("screen.splash", in: app)
+        let sawSplash = splash.exists
+        let home = element("screen.home", in: app)
+        XCTAssertTrue(home.waitForExistence(timeout: 8), "Main screen did not appear after the loading screen")
+        XCTAssertTrue(splash.waitForNonExistence(timeout: 3), "Loading screen did not go away")
+        let elapsed = Date().timeIntervalSince(started)
+        // Includes the simulator's app launch; the loading screen itself is 1.5 s.
+        print("PSSplashTiming: loading screen seen=\(sawSplash), main screen reached \(String(format: "%.2f", elapsed)) s after launch request")
+        XCTAssertLessThan(elapsed, 15, "Start took unexpectedly long")
+    }
+
     // MARK: - Tabs
 
     func test01Home() {
@@ -133,10 +159,10 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func launch(tab: String) -> XCUIApplication {
+    private func launch(tab: String, extraArguments: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments += ["-PSInitialTab", tab, "-PSScreenshotMode", "YES"]
+        app.launchArguments += ["-PSInitialTab", tab, "-PSScreenshotMode", "YES"] + extraArguments
         app.launch()
         return app
     }

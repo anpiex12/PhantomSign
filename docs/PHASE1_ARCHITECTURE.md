@@ -358,7 +358,7 @@ struct DownloadRecord: Codable, Identifiable {
 - **Shapes:** cards with 20 pt corner radius and a subtle 1 px violet border. Badges are 8 pt pills.
 - **Motion:** short spring animations (0.3 s), progress rings for downloads, no flashing. Respects iOS "Reduce Motion".
 - **Icons:** Apple SF Symbols, free to use in apps on Apple platforms.
-- **App icon:** an original glyph, a stylised phantom silhouette whose lower edge becomes a handwritten signature stroke, purple on black. It is drawn as a vector in the repository and exported to a 1024 × 1024 PNG by a script.
+- **App icon:** a hooded phantom with violet eyes holding an APK file, purple glow on black (updated in v0.5; see `Design/README.md`). A script turns the brand artwork into the 1024 × 1024 icon and the transparent logo.
 - **Accessibility:** all colours meet WCAG AA contrast on the background. VoiceOver labels on every control.
 
 **Home dashboard layout:**

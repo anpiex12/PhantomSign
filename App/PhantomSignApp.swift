@@ -14,9 +14,11 @@ import UIKit
 @main
 struct PhantomSignApp: App {
     @State private var environment: AppEnvironment
+    private let launch: LaunchOptions
 
     init() {
         let launch = LaunchOptions.current
+        self.launch = launch
         if launch.isScreenshotMode {
             UIView.setAnimationsEnabled(false)
         }
@@ -26,11 +28,11 @@ struct PhantomSignApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            // Shows the loading screen, loads the data, then the main tabs.
+            AppRootView(splashDuration: launch.splashDuration)
                 .environment(environment)
                 .preferredColorScheme(.dark)
                 .tint(PSColor.accent)
-                .task { await environment.loadData() }
                 .onOpenURL { url in environment.handleOpenedFile(url) }
         }
     }
@@ -42,14 +44,21 @@ struct LaunchOptions {
     var initialTab: AppTab
     var showsSettings: Bool
     var isScreenshotMode: Bool
+    /// Minimum loading-screen time. Tests may lengthen it (at most 10 s) to
+    /// photograph the loading screen; normal launches always use 1.5 s.
+    var splashDuration: Duration
 
     static var current: LaunchOptions {
         let defaults = UserDefaults.standard
         let requested = defaults.string(forKey: "PSInitialTab")
+        let splashSeconds = defaults.double(forKey: "PSSplashSeconds")
         return LaunchOptions(
             initialTab: requested.flatMap(AppTab.init(rawValue:)) ?? .home,
             showsSettings: requested == "settings",
-            isScreenshotMode: defaults.bool(forKey: "PSScreenshotMode")
+            isScreenshotMode: defaults.bool(forKey: "PSScreenshotMode"),
+            splashDuration: splashSeconds > 0
+                ? min(Duration.milliseconds(Int(splashSeconds * 1000)), SplashTiming.maximumOverride)
+                : SplashTiming.standard
         )
     }
 }
