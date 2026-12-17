@@ -18,6 +18,9 @@ enum SplashTiming {
 /// Shows the loading screen until the app data is loaded, then the main tabs.
 struct AppRootView: View {
     let splashDuration: Duration
+    /// false in UI-test screenshot mode: the loading screen is then drawn
+    /// without continuous animation, so XCTest sees the app as idle.
+    var isMotionAllowed = true
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,8 +32,8 @@ struct AppRootView: View {
                 RootTabView()
                     .transition(.opacity)
             } else {
-                SplashView()
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.06)))
+                SplashView(isMotionAllowed: isMotionAllowed)
+                    .transition(isCalm ? .opacity : .opacity.combined(with: .scale(scale: 1.06)))
                     .zIndex(1)
             }
         }
@@ -52,10 +55,12 @@ struct AppRootView: View {
         }
         let shown = started.duration(to: clock.now)
         PSLogger.shared.log(.info, .app, "Loading screen shown for \(Self.milliseconds(shown)) ms (data loaded in \(Self.milliseconds(loading)) ms)")
-        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.45)) {
+        withAnimation(.easeInOut(duration: isCalm ? 0.2 : 0.45)) {
             isReady = true
         }
     }
+
+    private var isCalm: Bool { reduceMotion || !isMotionAllowed }
 
     private static func milliseconds(_ duration: Duration) -> Int64 {
         let parts = duration.components
@@ -64,14 +69,19 @@ struct AppRootView: View {
 }
 
 struct SplashView: View {
+    var isMotionAllowed = true
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasAppeared = false
+
+    /// Reduce Motion (or test screenshot mode): no moving waves, no rotating ring.
+    private var isCalm: Bool { reduceMotion || !isMotionAllowed }
 
     var body: some View {
         ZStack {
             Color.black
                 .ignoresSafeArea()
-            SplashWaves(isAnimated: !reduceMotion)
+            SplashWaves(isAnimated: !isCalm)
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -81,7 +91,7 @@ struct SplashView: View {
                     .scaledToFit()
                     .frame(width: 210, height: 210)
                     .shadow(color: PSColor.accent.opacity(0.35), radius: 30)
-                    .scaleEffect(hasAppeared || reduceMotion ? 1 : 0.9)
+                    .scaleEffect(hasAppeared || isCalm ? 1 : 0.9)
 
                 (Text("Phantom").foregroundStyle(Color.white)
                     + Text("Sign").foregroundStyle(PSGradient.splashWordmark))
@@ -95,7 +105,7 @@ struct SplashView: View {
                     .foregroundStyle(PSColor.textSecondary)
                     .padding(.top, 6)
 
-                SplashSpinner(isAnimated: !reduceMotion)
+                SplashSpinner(isAnimated: !isCalm)
                     .frame(width: 40, height: 40)
                     .padding(.top, 44)
 
@@ -114,7 +124,7 @@ struct SplashView: View {
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("screen.splash")
         .onAppear {
-            withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.6)) {
+            withAnimation(.easeOut(duration: isCalm ? 0.15 : 0.6)) {
                 hasAppeared = true
             }
         }

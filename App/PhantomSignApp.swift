@@ -29,7 +29,7 @@ struct PhantomSignApp: App {
     var body: some Scene {
         WindowGroup {
             // Shows the loading screen, loads the data, then the main tabs.
-            AppRootView(splashDuration: launch.splashDuration)
+            AppRootView(splashDuration: launch.splashDuration, isMotionAllowed: !launch.isScreenshotMode)
                 .environment(environment)
                 .preferredColorScheme(.dark)
                 .tint(PSColor.accent)
