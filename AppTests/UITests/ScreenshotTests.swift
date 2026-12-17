@@ -23,17 +23,19 @@ final class ScreenshotTests: XCTestCase {
     }
 
     func test00bLoadingScreenStandardTiming() {
-        let started = Date()
+        // XCUIApplication.launch() itself can take 20 s or more on CI simulators
+        // (automation setup), so the clock starts only once launch() has returned.
         let app = launch(tab: "home")
+        let started = Date()
         let splash = element("screen.splash", in: app)
         let sawSplash = splash.exists
         let home = element("screen.home", in: app)
         XCTAssertTrue(home.waitForExistence(timeout: 8), "Main screen did not appear after the loading screen")
         XCTAssertTrue(splash.waitForNonExistence(timeout: 3), "Loading screen did not go away")
         let elapsed = Date().timeIntervalSince(started)
-        // Includes the simulator's app launch; the loading screen itself is 1.5 s.
-        print("PSSplashTiming: loading screen seen=\(sawSplash), main screen reached \(String(format: "%.2f", elapsed)) s after launch request")
-        XCTAssertLessThan(elapsed, 15, "Start took unexpectedly long")
+        print("PSSplashTiming: loading screen seen=\(sawSplash), main screen \(String(format: "%.2f", elapsed)) s after launch() returned")
+        // The loading screen lasts 1.5 s plus a 0.45 s fade; allow for slow simulators.
+        XCTAssertLessThan(elapsed, 8, "Loading screen stayed too long")
     }
 
     // MARK: - Tabs
