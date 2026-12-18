@@ -33,6 +33,8 @@ struct PhantomStockMarketApp: App {
         WindowGroup {
             AppRootView(splashDuration: launch.splashDuration, isMotionAllowed: !launch.isScreenshotMode)
                 .environment(model)
+                // German number and time format everywhere, also in chart axes.
+                .environment(\.locale, Locale(identifier: "de_DE"))
                 .preferredColorScheme(.dark)
                 .tint(SMColor.accent)
         }
