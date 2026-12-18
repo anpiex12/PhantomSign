@@ -132,7 +132,7 @@ final class PhantomStockMarketUITests: XCTestCase {
         let app = launch(tab: "settings")
         waitFor("screen.settings", in: app)
         tap("settings.reset", in: app)
-        let confirm = app.buttons["Zurücksetzen und neu starten"]
+        let confirm = app.buttons["Zurücksetzen und neu starten"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: timeout))
         confirm.tap()
         tap("settings.done", in: app)
