@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# PhantomStockMarket (separate app in PhantomStockMarket/). Independent of the
+# PhantomSign CI (ci.yml), which is not changed.
+#   1. Safety check: no certificates, keys, tokens or personal e-mail addresses
+#   2. Game engine unit tests (swift test)
+#   3. Unsigned IPA build (artifact: PhantomStockMarket-unsigned-ipa)
+#   4. UI tests with screenshots of every screen (artifact: PhantomStockMarket-screenshots)
+
+name: PhantomStockMarket
+
+on:
+  push:
+    branches: [main, phantomstockmarket]
+    paths:
+      - "PhantomStockMarket/**"
+      - ".github/workflows/phantomstockmarket.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phantomstockmarket-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safety:
+    name: Repository safety check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for secrets and personal data
+        run: python3 Tools/check_repo_safety.py
+
+  unit-tests:
+    name: Game engine unit tests
+    runs-on: ${{ vars.PS_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Run StockMarketKit tests
+        run: swift test --package-path PhantomStockMarket/Packages/StockMarketKit
+
+  build-ipa:
+    name: Build unsigned IPA
+    needs: [safety, unit-tests]
+    runs-on: ${{ vars.PS_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: PhantomStockMarket
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: |
+          xcodegen --version
+          xcodegen generate
+      - name: Build for iPhone (Release, without signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PhantomStockMarket.xcodeproj \
+            -scheme PhantomStockMarket \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package and check IPA
+        run: bash Tools/package_ipa.sh build/device/Build/Products/Release-iphoneos/PhantomStockMarket.app dist
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhantomStockMarket-unsigned-ipa
+          path: PhantomStockMarket/dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  ui-tests:
+    name: UI tests and screenshots
+    needs: [safety, unit-tests]
+    runs-on: ${{ vars.PS_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: PhantomStockMarket
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Run UI tests and capture screenshots
+        run: bash Tools/run_screenshots.sh screenshots
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhantomStockMarket-screenshots
+          path: PhantomStockMarket/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhantomStockMarket-ui-test-results
+          path: PhantomStockMarket/build/Screenshots.xcresult
+          retention-days: 7
